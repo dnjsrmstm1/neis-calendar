@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학사일정 → 아이폰 캘린더</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --border: #252a35;
+    --accent: #4f9cf9;
+    --accent2: #7c5cbf;
+    --green: #3ecf8e;
+    --red: #f87171;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nanum Gothic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px 80px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .header h1 {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  .header p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 100%;
+    max-width: 540px;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 18px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    margin-top: 14px;
+  }
+  label:first-of-type { margin-top: 0; }
+
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  select option { background: var(--surface); }
+
+  .row { display: flex; gap: 12px; }
+  .row > div { flex: 1; }
+
+  .info-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(79,156,249,0.08);
+    border: 1px solid rgba(79,156,249,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-top: 14px;
+    font-size: 0.78rem;
+    color: #a5c8fd;
+  }
+
+  .info-row .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Nanum Gothic', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 20px;
+  }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-download {
+    background: var(--green);
+    color: #0a1a12;
+    display: none;
+  }
+
+  #log {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--muted);
+    max-height: 160px;
+    overflow-y: auto;
+    margin-top: 18px;
+    display: none;
+    line-height: 1.7;
+  }
+
+  #log .ok { color: var(--green); }
+  #log .err { color: var(--red); }
+  #log .info { color: var(--accent); }
+
+  #preview {
+    display: none;
+    margin-top: 18px;
+  }
+
+  .preview-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 12px;
+  }
+
+  .event-list {
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .event-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .event-item:last-child { border-bottom: none; }
+
+  .event-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    white-space: nowrap;
+    min-width: 80px;
+    padding-top: 1px;
+  }
+
+  .event-name { color: var(--text); line-height: 1.4; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: rgba(79,156,249,0.15);
+    color: var(--accent);
+    margin-left: 6px;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📅 학사일정 → 아이폰 캘린더</h1>
+  <p>나이스 오픈 API로 학사일정을 가져와<br>.ics 파일로 아이폰에 바로 넣어요</p>
+</div>
+
+<div class="card">
+  <div class="section-title">🔑 API 설정</div>
+
+  <label>나이스 오픈 API 키</label>
+  <input type="text" id="apiKey" placeholder="발급받은 API 키 입력" value="9925dffe5b644c509f824bac9e5c4989">
+
+  <div class="info-row">
+    <span class="dot"></span>
+    <span>API 키는 <strong>open.neis.go.kr</strong> 에서 무료 발급 · 하루 1000건 무료</span>
+  </div>
+
+  <label>교육청 코드</label>
+  <input type="text" id="officeCode" value="C10" placeholder="C10 (부산)">
+
+  <label>학교 코드</label>
+  <input type="text" id="schoolCode" value="7191042" placeholder="학교 코드">
+</div>
+
+<div class="card">
+  <div class="section-title">📆 기간 설정</div>
+
+  <div class="row">
+    <div>
+      <label>시작 연월</label>
+      <input type="month" id="startMonth" value="2026-03">
+    </div>
+    <div>
+      <label>종료 연월</label>
+      <input type="month" id="endMonth" value="2027-02">
+    </div>
+  </div>
+
+  <label>캘린더 이름</label>
+  <input type="text" id="calName" value="혜화여중 학사일정" placeholder="아이폰 캘린더에 표시될 이름">
+
+  <button class="btn btn-primary" id="fetchBtn" onclick="fetchSchedule()">
+    학사일정 불러오기
+  </button>
+
+  <div id="log"></div>
+  <div id="preview">
+    <div class="preview-title">✅ 불러온 일정</div>
+    <div class="event-list" id="eventList"></div>
+  </div>
+
+  <button class="btn btn-download" id="downloadBtn" onclick="downloadICS()">
+    📲 .ics 다운로드 → 아이폰으로 전송
+  </button>
+</div>
+
+<div class="card">
+  <div class="section-title">📱 아이폰 적용 방법</div>
+  <div style="font-size:0.82rem; line-height:2; color:#9ca3af;">
+    1. .ics 파일 다운로드<br>
+    2. AirDrop 또는 iCloud Drive로 아이폰에 전송<br>
+    3. 파일 앱에서 .ics 탭 → <strong>"캘린더에 추가"</strong> 선택<br>
+    4. 추가할 캘린더 선택 후 완료<br>
+    <br>
+    <span style="color:#6b7280; font-size:0.75rem;">
+      💡 매년 새 학기 때 다시 내려받아서 추가하면 됩니다
+    </span>
+  </div>
+</div>
+
+<script>
+let allEvents = [];
+
+function log(msg, type = '') {
+  const el = document.getElementById('log');
+  el.style.display = 'block';
+  const line = document.createElement('div');
+  if (type) line.className = type;
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function clearLog() {
+  const el = document.getElementById('log');
+  el.innerHTML = '';
+  el.style.display = 'none';
+}
+
+function getMonthRange(startYM, endYM) {
+  const months = [];
+  let [sy, sm] = startYM.split('-').map(Number);
+  let [ey, em] = endYM.split('-').map(Number);
+  while (sy < ey || (sy === ey && sm <= em)) {
+    months.push(`${sy}${String(sm).padStart(2,'0')}`);
+    sm++;
+    if (sm > 12) { sm = 1; sy++; }
+  }
+  return months;
+}
+
+async function fetchMonth(apiKey, officeCode, schoolCode, ym) {
+  const url = `https://open.neis.go.kr/hub/SchoolSchedule?KEY=${apiKey}&Type=json&pIndex=1&pSize=100&ATPT_OFCDC_SC_CODE=${officeCode}&SD_SCHUL_CODE=${schoolCode}&AA_YMD=${ym}`;
+  const res = await fetch(url);
+  const data = await res.json();
+
+  if (data.RESULT) {
+    if (data.RESULT.CODE === 'INFO-000') return [];
+    if (data.RESULT.CODE === 'INFO-200') return [];
+    throw new Error(data.RESULT.MESSAGE || '알 수 없는 오류');
+  }
+
+  const rows = data?.SchoolSchedule?.[1]?.row || [];
+  return rows.map(r => ({
+    date: r.AA_YMD,
+    name: r.EVENT_NM,
+    grade: r.SBTR_DD_SC_NM || ''
+  }));
+}
+
+async function fetchSchedule() {
+  const btn = document.getElementById('fetchBtn');
+  clearLog();
+  allEvents = [];
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('downloadBtn').style.display = 'none';
+
+  const apiKey = document.getElementById('apiKey').value.trim() || 'sample';
+  const officeCode = document.getElementById('officeCode').value.trim();
+  const schoolCode = document.getElementById('schoolCode').value.trim();
+  const startMonth = document.getElementById('startMonth').value;
+  const endMonth = document.getElementById('endMonth').value;
+
+  if (!officeCode || !schoolCode || !startMonth || !endMonth) {
+    log('⚠ 모든 항목을 입력해주세요', 'err');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>불러오는 중...';
+
+  const months = getMonthRange(startMonth, endMonth);
+  log(`총 ${months.length}개월 조회 시작...`, 'info');
+
+  try {
+    for (const ym of months) {
+      const events = await fetchMonth(apiKey, officeCode, schoolCode, ym);
+      log(`${ym.slice(0,4)}-${ym.slice(4)} → ${events.length}건`);
+      allEvents.push(...events);
+      await new Promise(r => setTimeout(r, 120));
+    }
+
+    log(`✔ 총 ${allEvents.length}개 일정 수집 완료`, 'ok');
+
+    if (allEvents.length > 0) {
+      renderPreview();
+      document.getElementById('downloadBtn').style.display = 'block';
+    } else {
+      log('일정이 없거나 API 키를 확인해주세요', 'err');
+    }
+  } catch (e) {
+    log('오류: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '학사일정 불러오기';
+  }
+}
+
+function renderPreview() {
+  const list = document.getElementById('eventList');
+  list.innerHTML = '';
+  allEvents.slice(0, 60).forEach(ev => {
+    const d = ev.date;
+    const dateStr = `${d.slice(0,4)}.${d.slice(4,6)}.${d.slice(6,8)}`;
+    const item = document.createElement('div');
+    item.className = 'event-item';
+    item.innerHTML = `
+      <span class="event-date">${dateStr}</span>
+      <span class="event-name">${ev.name}${ev.grade ? `<span class="badge">${ev.grade}</span>` : ''}</span>
+    `;
+    list.appendChild(item);
+  });
+  if (allEvents.length > 60) {
+    const more = document.createElement('div');
+    more.style.cssText = 'font-size:0.75rem;color:#6b7280;padding:8px 0;text-align:center;';
+    more.textContent = `... 외 ${allEvents.length - 60}건`;
+    list.appendChild(more);
+  }
+  document.getElementById('preview').style.display = 'block';
+}
+
+function escapeICS(str) {
+  return str.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+}
+
+function makeUID(date, name) {
+  return `${date}-${name.replace(/\s/g,'')}-hyehwa@neis`;
+}
+
+function downloadICS() {
+  const calName = document.getElementById('calName').value.trim() || '학사일정';
+  const now = new Date().toISOString().replace(/[-:]/g,'').slice(0,15) + 'Z';
+
+  let ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//혜화여중//학사일정//KO',
+    `X-WR-CALNAME:${escapeICS(calName)}`,
+    'X-WR-TIMEZONE:Asia/Seoul',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+  ];
+
+  for (const ev of allEvents) {
+    const d = ev.date;
+    const dateVal = `${d.slice(0,4)}${d.slice(4,6)}${d.slice(6,8)}`;
+    // all-day: DTEND = next day
+    const y = parseInt(d.slice(0,4));
+    const mo = parseInt(d.slice(4,6)) - 1;
+    const dy = parseInt(d.slice(6,8));
+    const next = new Date(y, mo, dy + 1);
+    const nextStr = `${next.getFullYear()}${String(next.getMonth()+1).padStart(2,'0')}${String(next.getDate()).padStart(2,'0')}`;
+
+    ics.push(
+      'BEGIN:VEVENT',
+      `UID:${makeUID(d, ev.name)}`,
+      `DTSTAMP:${now}`,
+      `DTSTART;VALUE=DATE:${dateVal}`,
+      `DTEND;VALUE=DATE:${nextStr}`,
+      `SUMMARY:${escapeICS(ev.name)}`,
+      ev.grade ? `DESCRIPTION:${escapeICS(ev.grade)}` : '',
+      'END:VEVENT'
+    );
+  }
+
+  ics.push('END:VCALENDAR');
+  const content = ics.filter(Boolean).join('\r\n');
+
+  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `혜화여중_학사일정_${new Date().getFullYear()}.ics`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
